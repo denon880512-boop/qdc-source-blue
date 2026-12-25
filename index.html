@@ -25,9 +25,11 @@
 <symbol id="drum" viewBox="0 0 24 24"><ellipse cx="12" cy="11" rx="9.5" ry="3.5"/><path d="M2.5 11v7c2.2 4.6 16.8 4.6 19 0v-7m-14 3v6m9-6v6M3 2l7 8m9-8-5 8"/></symbol>
 <symbol id="guitar" viewBox="0 0 24 24"><path d="M12.3 7.6a3.5 3.5 0 0 0-5 2.3c-.4 1.5-2.7 1-4 2.4-2.1 2.2-1.4 5.4.7 7.4s5.2 2.6 7.4.4c1.4-1.4.9-3.5 2.4-4a3.6 3.6 0 0 0 2.4-5M11 13l8-8m-2 0 3-3 2 2-3 3zM6 16l2 2"/><circle cx="10" cy="14" r="1.5"/></symbol>
 <symbol id="mic" viewBox="0 0 24 24"><rect x="8.4" y="2" width="7.2" height="13" rx="3.6"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
 </defs></svg>
 <header>
-  <div class="brand"><img src="logo.png" alt="qdc"><span>私享试听</span></div>
+  <div class="brand"><img width="78" src="logo.webp" alt="qdc"><span>私享试听</span></div>
   <nav>
     <button id="records"><svg><use href="#history"/></svg>盲听记录</button>
     <button id="guide"><svg><use href="#help"/></svg>玩法说明</button>
@@ -35,7 +37,7 @@
 </header>
 <main>
   <div class="stage">
-    <button class="product" aria-label="点击耳机试听"><img src="shadow.png" alt="隐藏型号的 qdc 耳机" draggable="false"><img class="mark" src="logo.png" alt="" draggable="false"></button>
+    <button class="product" aria-label="点击耳机试听"><img src="shadow.webp" fetchpriority="high" alt="隐藏型号的 qdc 耳机" draggable="false"><img class="mark" width="72" style="width:11.5%;left:28%;top:70%;transform:translate(-50%,-50%) rotate(-31deg)" src="logo.webp" alt="" draggable="false"></button>
     <div class="caption"><svg><use href="#headphones"/></svg><span>建议佩戴耳机试听</span></div>
   </div>
   <section class="player">
@@ -43,8 +45,8 @@
     <h1><em>15</em> 单元系列盲听</h1>
     <div class="intro">选首歌听听，猜猜是哪款耳机。</div>
     <div class="songs" aria-label="试听曲目">
-      <button aria-pressed="true"><i class="sleeve" aria-hidden="true"><img src="ferry.svg" alt=""></i><span>渡口<small>蔡琴</small></span><i class="songIcon" aria-hidden="true"></i></button>
-      <button aria-pressed="false"><i class="sleeve" aria-hidden="true"><img src="california.svg" alt=""></i><span>加州旅馆<small>Eagles</small></span><i class="songIcon" aria-hidden="true"></i></button>
+      <button aria-pressed="true"><i class="sleeve" aria-hidden="true"><img src="dukou.webp" alt=""></i><span>渡口<small>蔡琴</small></span><i class="songIcon" aria-hidden="true"></i></button>
+      <button aria-pressed="false"><i class="sleeve" aria-hidden="true"><img src="hotel.webp" alt=""></i><span>加州旅馆<small>Eagles</small></span><i class="songIcon" aria-hidden="true"></i></button>
     </div>
     <div class="scrub">
       <div class="wave">
@@ -53,11 +55,15 @@
         <input id="seek" aria-label="歌曲进度" type="range" min="0" max="225" value="0" step="0.1">
         <output hidden></output>
       </div>
-      <div class="times"><time id="elapsed">00:00</time><span id="prompt"></span><time id="length">03:45</time></div>
+      <div class="times"><time id="elapsed">00:00</time><span id="prompt"></span><span id="length">0%</span></div>
     </div>
     <div class="segments">
       <div id="cues" aria-label="试听选段"></div>
       <button id="loop" aria-pressed="false" title="循环当前选段"><svg><use href="#repeat"/></svg><span>循环</span></button>
+      <div class="volume" role="group" aria-label="音量调节">
+        <button id="mute" aria-label="静音" title="静音" aria-pressed="false"><svg><use href="#sound"/></svg></button>
+        <input type="range" id="volume" min="0" max="100" step="1" value="100" aria-label="试听音量">
+      </div>
     </div>
     <div class="quiz">
       <div class="question" id="question">你听到的是哪一款？</div>
@@ -66,16 +72,16 @@
     <div class="actions">
       <div class="transport">
         <button id="prev" aria-label="后退十秒"><svg><use href="#back"/></svg></button>
-        <button class="toggle" aria-label="开始试听"><svg><use href="#play"/></svg></button>
+        <button class="toggle" aria-label="开始盲听"><svg><use href="#play"/></svg><span>开始盲听</span></button>
         <button id="skip" aria-label="前进十秒"><svg><use href="#forward"/></svg></button>
       </div>
       <button id="confirm" class="cta" disabled>确认答案<svg><use href="#arrow"/></svg></button>
     </div>
-    <div class="demo" hidden>体验版 · 五款耳机使用相同音源</div>
+    <div class="demo" hidden></div>
   </section>
 </main>
 <div id="notice" role="status" hidden></div>
-<audio preload="metadata" playsinline></audio>
+<audio preload="auto" playsinline webkit-playsinline></audio>
 <dialog aria-labelledby="sheetTitle">
   <button class="x" aria-label="关闭"><svg><use href="#close"/></svg></button>
   <div id="panel"></div>

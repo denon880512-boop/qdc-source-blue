@@ -6,25 +6,50 @@ const pad=n=>String(n).padStart(2,'0');
 const stamp=s=>pad(Math.floor(s/60))+':'+pad(Math.floor(s%60));
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const names=Object.keys(models);
-$('.demo').hidden=!sameAudio;
-// 页面和盲听卡共用同一个字标坐标系（相对于方形主图）。
-const mark={x:.28,y:.70,width:.115,angle:-31};
-Object.assign($('.mark').style,{
-  width:(100*mark.width)+'%',left:mark.x*100+'%',top:mark.y*100+'%',
-  transform:'translate(-50%, -50%) rotate('+mark.angle+'deg)'
-});
+const available=tracks.map((_,i)=>names.filter(n=>models[n][i]));
+const complete=available.every(list=>list.length===names.length);
+let roundModels=[];
+// 位置写在图片本身，首帧不依赖脚本。导出成绩卡读取同一组数值。
+const printMark=$('.mark').style;
+const mark={x:parseFloat(printMark.left)/100,y:parseFloat(printMark.top)/100,
+  width:parseFloat(printMark.width)/100,angle:parseFloat(printMark.transform.split('rotate(')[1])};
 const meters='<span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
-let model, song=0, heard=false, choice='', locked=false, results=[], previous=[];
+let model, song=available[1].length>available[0].length?1:0, heard=false, choice='', locked=false, results=[], previous=[];
 let cue=-1, loopRange=null, positions=[0,0], pending=null, sessionTime=Date.now();
 let autoNext, notification, frame, hovered=null, lastTime=-1;
-const storeKey='qdc.private.listening.v2';
-const duration=()=>Number.isFinite(media.duration)&&media.duration>0?media.duration:tracks[song].duration;
+const storeKey='qdc.private.listening.recordings.v1';
+const duration=()=>attached===wanted&&Number.isFinite(media.duration)&&media.duration>0?media.duration:tracks[song].duration;
 const position=()=>pending??media.currentTime;
-const demoText=sameAudio?'体验版中，五款耳机共用两首原始录音，暂时无法凭音色判断型号。':'';
+const rules=complete?'同一轮切歌不换型号。':'《加州旅馆》有三款录音，《渡口》只有 CRAVE 和女帝。两首歌各自抽取型号，同轮切回时保持原录音。按提交时的曲目计分。';
 const compactPlayer=matchMedia('(max-width:767px),(max-height:530px) and (max-width:1000px)');
 compactPlayer.addEventListener('change',()=>{
   if(compactPlayer.matches){loopRange=null;cue=-1;highlight()}
+  syncVolume();
 });
+const volume=$('#volume'), mute=$('#mute');
+let desktopVolume=1, desktopMute=false, lastAudible=1;
+function syncVolume(){
+  const compact=compactPlayer.matches;
+  if(!compact && desktopVolume>0)lastAudible=desktopVolume;
+  if(!compact)media.volume=desktopVolume;
+  if(!compact)media.muted=desktopMute;
+  const quiet=desktopMute||desktopVolume===0;
+  const level=quiet?0:Math.round(desktopVolume*100);
+  volume.value=level;
+  volume.title='音量 '+level+'%';
+  volume.setAttribute('aria-valuetext',level+'%');
+  volume.style.setProperty('--level',level+'%');
+  mute.setAttribute('aria-pressed',quiet);
+  mute.setAttribute('aria-label',mute.title=quiet?'恢复声音':'静音');
+  mute.innerHTML=icon(quiet?'silent':'sound');
+}
+volume.oninput=()=>{desktopVolume=+volume.value/100;desktopMute=false;syncVolume()};
+mute.onclick=()=>{
+  if(desktopVolume===0){desktopVolume=lastAudible;desktopMute=false}
+  else desktopMute=!desktopMute;
+  syncVolume();
+};
+syncVolume();
 try{
   previous=JSON.parse(localStorage.getItem(storeKey)||'[]').filter(r=>Array.isArray(r.rows)&&r.rows.every(v=>names.includes(v.answer)&&names.includes(v.guess))).slice(0,12);
 }catch{previous=[]}
@@ -97,8 +122,10 @@ function paint(){
     if(scrub.max!==String(total))scrub.max=total;
     if(Math.abs(+scrub.value-t)>.05)scrub.value=t;
     if($('#elapsed').textContent!==stamp(t))$('#elapsed').textContent=stamp(t);
-    if($('#length').textContent!==stamp(Math.round(total)))$('#length').textContent=stamp(Math.round(total));
-    const progressText=stamp(t)+' / '+stamp(Math.round(total));
+    // 各实录的结束时间略有不同，盲听时不展示可用来推断型号的总时长。
+    const percent=Math.min(100,Math.floor(t/total*100))+'%';
+    if($('#length').textContent!==percent)$('#length').textContent=percent;
+    const progressText=stamp(t)+' / '+percent;
     if(scrub.getAttribute('aria-valuetext')!==progressText)scrub.setAttribute('aria-valuetext',progressText);
     if(cue>=0&&!loopRange&&t>=tracks[song].cues[cue][2]){cue=-1;highlight()}
     draw();
@@ -121,16 +148,56 @@ function display(){
   $('.caption').innerHTML=active?meters+tracks[song].title+' · '+tracks[song].artist:icon('headphones')+'<span>建议佩戴耳机试听</span>';
   cancelAnimationFrame(frame);tick();
 }
+// 分文件版交给浏览器按需读取 M4A。单文件版的音轨按顺序到达，解包一次后复用。
+const bundled=typeof embedded!=='undefined';
+let attached='',wanted='',queued=false;
+function receiveTrack(name){
+  const node=document.currentScript.previousElementSibling;
+  const data=node.textContent;
+  node.remove();
+  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(data):decode64(data);
+  embedded[name]=URL.createObjectURL(new Blob([bytes],{type:'audio/mp4'}));
+  if(wanted===name){
+    const playNow=queued;
+    attachSource(name);
+    if(playNow)start();
+  }
+}
+function decode64(data){
+  const bytes=new Uint8Array(data.length/4*3-(data.endsWith('==')?2:data.endsWith('=')?1:0));
+  for(let i=0,j=0;i<data.length;i+=131072){
+    const chunk=atob(data.slice(i,i+131072));
+    for(let k=0;k<chunk.length;k++)bytes[j++]=chunk.charCodeAt(k);
+  }
+  return bytes;
+}
+function attachSource(file){
+  wanted=file;queued=false;
+  if(attached===file && !media.error){
+    if(media.readyState>=1)seek(pending??0);
+    return;
+  }
+  if(!media.paused)media.pause();
+  const source=bundled?embedded[file]:(document.body.dataset.audioRoot||'')+file;
+  if(!source)return;
+  attached=file;
+  media.src=source;
+}
 function start(){
-  if(media.error){loadTrack(position())}
-  media.play().catch(e=>{
+  if(media.error)attachSource(wanted);
+  if(attached!==wanted){queued=true;rangeHint('正在读取曲目…');return}
+  const promise=media.play();
+  promise?.catch(e=>{
     if(e.name!=='AbortError')toast(media.error?'音频暂不可用，请换一首试试':'轻触播放键继续试听');
   });
 }
-function toggle(){if(media.paused)start();else media.pause()}
+function toggle(){if(queued){queued=false;rangeHint('已暂停')}else if(media.paused)start();else media.pause()}
 function seek(t){
   t=Math.max(0,Math.min(t,duration()));
-  if(media.readyState>=1){media.currentTime=t;pending=null}else pending=t;
+  if(attached===wanted && media.readyState>=1){
+    if(Math.abs(media.currentTime-t)>.001)media.currentTime=t;
+    pending=null;
+  }else pending=t;
   lastTime=-1;paint();
 }
 function freeSeek(t){
@@ -168,8 +235,12 @@ function loadTrack(from){
   delete $('#prompt').dataset.message;
   pending=from;lastTime=-1;
   const file=models[model][song];
-  media.src=typeof embedded!=='undefined'?embedded[file]:file;
-  media.load();
+  if(!file)throw new Error('本曲没有该型号的录音');
+  $('.demo').hidden=complete;
+  $('.demo').textContent=song===0?'《渡口》仅有 CRAVE 和女帝两款录音':'两首歌分别抽取型号，按提交时的曲目计分';
+  $('.options').style.gridTemplateColumns='repeat('+available[song].length+',minmax(0,1fr))';
+  refreshConfirm();
+  attachSource(file);
   songButtons.forEach((b,i)=>b.setAttribute('aria-pressed',i===song));
   $('#cues').replaceChildren();
   tracks[song].cues.forEach(([title,from],i)=>{
@@ -184,6 +255,8 @@ songButtons.forEach((b,i)=>b.onclick=()=>{
   if(i===song){toggle();return}
   positions[song]=media.ended?0:position();
   song=i;cue=-1;loopRange=null;
+  model=roundModels[i];
+  if(!complete){choice='';heard=false}
   loadTrack(positions[i]);start();
 });
 scrub.oninput=()=>freeSeek(+scrub.value);
@@ -198,9 +271,9 @@ scrub.onpointercancel=scrub.onpointerup=scrub.onpointerleave=()=>{hovered=null;$
 $('.toggle').onclick=$('.product').onclick=toggle;
 $('#prev').onclick=()=>freeSeek(position()-10);
 $('#skip').onclick=()=>freeSeek(position()+10);
-media.onloadedmetadata=()=>{seek(pending??media.currentTime);display()};
+media.onloadedmetadata=()=>{if(attached===wanted){seek(pending??media.currentTime);display()}};
 media.onplay=media.onpause=display;
-media.onplaying=()=>{heard=true;display();refreshConfirm()};
+media.onplaying=()=>{if(media.paused||attached!==wanted)return;heard=true;display();refreshConfirm()};
 media.ontimeupdate=paint;
 media.onended=()=>{if(loopRange){seek(loopRange[0]);start()}else display()};
 media.onerror=()=>{toast('音频加载失败，请检查文件或切换歌曲');display()};
@@ -222,9 +295,15 @@ function newRound(resume){
   clearTimeout(autoNext);
   if(modal.open)modal.close();
   panel.replaceChildren();
-  const recent=results.slice(-2).map(r=>r.answer);
-  const pool=names.filter(name=>name!==model&&!recent.includes(name));
-  model=pool[Math.floor(Math.random()*pool.length)];
+  const drawOne=pool=>pool[Math.floor(Math.random()*pool.length)];
+  if(complete){
+    const picked=drawOne(names.filter(n=>n!==model));
+    roundModels=tracks.map(()=>picked);
+  }else{
+    // 两款的曲目也允许相邻轮次重复，避免答案强制交替。
+    roundModels=available.map(drawOne);
+  }
+  model=roundModels[song];
   choice='';heard=false;locked=false;
   positions=[0,0];
   refreshConfirm();
@@ -258,7 +337,8 @@ function refreshConfirm(){
   $('#confirm').disabled=!heard||!choice||locked;
   all('.option').forEach((button,i)=>{
     button.setAttribute('aria-pressed',choice===names[i]);
-    button.disabled=!heard||locked;
+    button.hidden=!models[names[i]][song];
+    button.disabled=button.hidden||!heard||locked;
   });
 }
 names.forEach(name=>{
@@ -266,7 +346,7 @@ names.forEach(name=>{
   button.className='option';
   button.textContent=name;
   button.onclick=()=>{
-    if(!heard||locked)return;
+    if(!heard||locked||!models[name][song])return;
     choice=name;
     refreshConfirm();
   };
@@ -306,7 +386,7 @@ function reset(resume){
 }
 function summary(){
   sheet('答对 '+score(results)+' / '+sessionLength+' 轮',table(results)+
-    '<p class="note">'+demoText+'</p><div class="pair"><button id="save">保存盲听卡</button><button id="again" class="primary">再听一组'+icon('arrow')+'</button></div>','本组盲听记录');
+    '<p class="note">保存盲听卡可查看每轮的曲目和型号。</p><div class="pair"><button id="save">保存盲听卡</button><button id="again" class="primary">再听一组'+icon('arrow')+'</button></div>','本组盲听记录');
   $('#save').onclick=showCard;
   $('#again').onclick=()=>reset(true);
 }
@@ -333,10 +413,10 @@ function records(page=0){
 }
 $('#records').onclick=()=>records();
 $('#guide').onclick=()=>{
-  sheet('盲听玩法','<p>点耳机或歌曲试听。音乐响起后，直接在下方选型号，确认前可以改选。同一轮切歌不换型号。</p>'+
+  sheet('盲听玩法','<p>点耳机或歌曲试听。音乐响起后，直接在下方选型号，确认前可以改选。</p><p>'+rules+'</p>'+
     (compactPlayer.matches?'<p>拖动波形可跳到想听的位置。播放键两侧的按钮可以后退或前进 10 秒。</p>':'<p>拖动波形定位，点鼓点、吉他或人声跳转。循环可重复选段，未选段时重复 15 秒。</p>')+
-    '<p>答对后点下一轮，答错自动换一款。每组 5 轮，结束后可保存盲听卡。</p>'+
-    '<p class="note">'+demoText+'</p><button class="primary" id="understood">知道了</button>');
+    '<p>答对后点下一轮，答错自动进入下一轮。每组 5 轮，结束后可保存盲听卡。</p>'+
+    '<button class="primary" id="understood">知道了</button>');
   $('#understood').onclick=dismiss;
 };
 newRound(false);
@@ -345,7 +425,7 @@ newRound(false);
 async function showCard(){
   let logo=$('.brand img'), shadow=$('.product img');
   const trigger=$('#save');
-  if(location.protocol==='file:' && typeof embedded==='undefined'){
+  if(location.protocol==='file:' && !logo.src.startsWith('data:')){
     trigger.disabled=true;
     try{
       if(!window.cardArt)await new Promise((resolve,reject)=>{
@@ -403,11 +483,11 @@ async function showCard(){
     rule(y+25);
   });
   text('qdc  私享试听',78,1350,29);
-  text(sameAudio?'体验版  /  五款共用音源':'15 单元系列',1002,1350,25,sub,'right');
+  text('15 单元系列',1002,1350,25,sub,'right');
   let uri;
   try{uri=card.toDataURL('image/jpeg',.95)}
   catch{
-    sheet('盲听卡',table(results)+'<p class="note">当前浏览器限制本地图片导出，可截图保存本页。'+demoText+'</p><button class="primary" id="backTo">返回成绩</button>');
+    sheet('盲听卡',table(results)+'<p class="note">当前浏览器限制本地图片导出，可截图保存本页。</p><button class="primary" id="backTo">返回成绩</button>');
     $('#backTo').onclick=summary;return;
   }
   sheet('我的盲听卡','<img id="card" alt="本组五轮盲听成绩单"><p class="note">手机上也可以长按图片保存</p><div class="pair"><button id="backTo">返回成绩</button><a class="primary" download="qdc-盲听卡.jpg">保存图片</a></div>');
