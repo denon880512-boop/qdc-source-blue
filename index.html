@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05101c">
+<title>qdc 私享试听 · 15 单元系列盲听</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 5v5h5M3.3 9.8a9 9 0 1 1 1.4 7.3M12 7v5l3.5 2"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3.1 3 0 1 1 5 2.45c-1.2.8-2 1.25-2 2.8M12 17.2v.1" /></symbol>
+<symbol id="headphones" viewBox="0 0 24 24"><path d="M2.5 16v-4a9.5 9.5 0 0 1 19 0v4M7 13H5a2.5 2.5 0 0 0-2.5 2.5v3A2.5 2.5 0 0 0 5 21h2ZM17 13h2a2.5 2.5 0 0 1 2.5 2.5v3A2.5 2.5 0 0 1 19 21h-2Z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M6 4Q6 1.6 8.2 2.9L21 10.6Q23 12 21 13.4L8.2 21.1Q6 22.4 6 20Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect width="5" height="18" x="5" y="3" rx="1"/><rect width="5" height="18" x="14" y="3" rx="1"/></g></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M9 1 6 4.5 10 7M6.5 4.7A9.3 9.3 0 1 1 3 9"/><path stroke-width="1.3" d="M7 12l2-1.5v6"/><ellipse stroke-width="1.3" cx="14.5" cy="13.5" rx="2" ry="3"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M15 1l3 3.5L14 7M17.5 4.7A9.3 9.3 0 1 0 21 9"/><path stroke-width="1.3" d="M7 12l2-1.5v6"/><ellipse stroke-width="1.3" cx="14.5" cy="13.5" rx="2" ry="3"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path d="M15 2l3.5 3.5L15 9M18 5.5H7a5 5 0 0 0-5 5V13m7 9-3.5-3.5L9 15M6 18.5h11a5 5 0 0 0 5-5V11"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V3m0 1c6-4 8 3 15 0v10c-7 3-9-4-15 0"/></symbol>
+<symbol id="signal" viewBox="0 0 32 20"><path d="M1 9v2m5-6v10m5-13v16m5-12v8m5-11v14m5-11v8m5-5v2"/></symbol>
+<symbol id="drum" viewBox="0 0 24 24"><ellipse cx="12" cy="11" rx="9.5" ry="3.5"/><path d="M2.5 11v7c2.2 4.6 16.8 4.6 19 0v-7m-14 3v6m9-6v6M3 2l7 8m9-8-5 8"/></symbol>
+<symbol id="guitar" viewBox="0 0 24 24"><path d="M12.3 7.6a3.5 3.5 0 0 0-5 2.3c-.4 1.5-2.7 1-4 2.4-2.1 2.2-1.4 5.4.7 7.4s5.2 2.6 7.4.4c1.4-1.4.9-3.5 2.4-4a3.6 3.6 0 0 0 2.4-5M11 13l8-8m-2 0 3-3 2 2-3 3zM6 16l2 2"/><circle cx="10" cy="14" r="1.5"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="8.4" y="2" width="7.2" height="13" rx="3.6"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></symbol>
+</defs></svg>
+<header>
+  <div class="brand"><img src="logo.png" alt="qdc"><span>私享试听</span></div>
+  <nav>
+    <button id="records"><svg><use href="#history"/></svg>盲听记录</button>
+    <button id="guide"><svg><use href="#help"/></svg>玩法说明</button>
+  </nav>
+</header>
+<main>
+  <div class="stage">
+    <button class="product" aria-label="点击耳机试听"><img src="shadow.png" alt="隐藏型号的 qdc 耳机" draggable="false"><img class="mark" src="logo.png" alt="" draggable="false"></button>
+    <div class="caption"><svg><use href="#headphones"/></svg><span>建议佩戴耳机试听</span></div>
+  </div>
+  <section class="player">
+    <div class="eyebrow"><div class="round"><svg aria-hidden="true"><use href="#signal"/></svg>ROUND <strong id="round">01</strong><span>/</span>05</div><div class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <h1><em>15</em> 单元系列盲听</h1>
+    <div class="intro">选首歌听听，猜猜是哪款耳机。</div>
+    <div class="songs" aria-label="试听曲目">
+      <button aria-pressed="true"><i class="sleeve" aria-hidden="true"><img src="ferry.svg" alt=""></i><span>渡口<small>蔡琴</small></span><i class="songIcon" aria-hidden="true"></i></button>
+      <button aria-pressed="false"><i class="sleeve" aria-hidden="true"><img src="california.svg" alt=""></i><span>加州旅馆<small>Eagles</small></span><i class="songIcon" aria-hidden="true"></i></button>
+    </div>
+    <div class="scrub">
+      <div class="wave">
+        <canvas aria-hidden="true"></canvas>
+        <i class="needle" aria-hidden="true"></i>
+        <input id="seek" aria-label="歌曲进度" type="range" min="0" max="225" value="0" step="0.1">
+        <output hidden></output>
+      </div>
+      <div class="times"><time id="elapsed">00:00</time><span id="prompt"></span><time id="length">03:45</time></div>
+    </div>
+    <div class="segments">
+      <div id="cues" aria-label="试听选段"></div>
+      <button id="loop" aria-pressed="false" title="循环当前选段"><svg><use href="#repeat"/></svg><span>循环</span></button>
+    </div>
+    <div class="quiz">
+      <div class="question" id="question">你听到的是哪一款？</div>
+      <div class="options" role="group" aria-labelledby="question"></div>
+    </div>
+    <div class="actions">
+      <div class="transport">
+        <button id="prev" aria-label="后退十秒"><svg><use href="#back"/></svg></button>
+        <button class="toggle" aria-label="开始试听"><svg><use href="#play"/></svg></button>
+        <button id="skip" aria-label="前进十秒"><svg><use href="#forward"/></svg></button>
+      </div>
+      <button id="confirm" class="cta" disabled>确认答案<svg><use href="#arrow"/></svg></button>
+    </div>
+    <div class="demo" hidden>体验版 · 五款耳机使用相同音源</div>
+  </section>
+</main>
+<div id="notice" role="status" hidden></div>
+<audio preload="metadata" playsinline></audio>
+<dialog aria-labelledby="sheetTitle">
+  <button class="x" aria-label="关闭"><svg><use href="#close"/></svg></button>
+  <div id="panel"></div>
+</dialog>
+<script src="waves.js"></script><script src="tracks.js"></script>
+<script src="app.js"></script>
+</body></html>
+
